@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRPR | ROBOT_CAP</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-body: #0b0e11;
+            --bg-panel: #15181d; 
+            --bg-header: #0b0e11;
+            --bg-input: #0b0e11;
+            --border: #262932;
+            
+            --green: #20b2aa;
+            --red: #f23645;
+            --teal: #4DE6CF;
+            --text-primary: #F0F4F8;
+            --text-secondary: #848E9C;
+            
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: var(--bg-body);
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            font-size: 13px;
+        }
+
+        /* UTILS */
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 8px; }
+        .green { color: var(--green); } .red { color: var(--red); } .teal { color: var(--teal); }
+        .text-sec { color: var(--text-secondary); }
+        .mono { font-family: var(--font-mono); }
+        .pointer { cursor: pointer; }
+
+        /* --- HEADER & TICKER (Fixed Height) --- */
+        header { height: 50px; border-bottom: 1px solid var(--border); padding: 0 16px; background: var(--bg-header); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .ticker-bar { height: 44px; border-bottom: 1px solid var(--border); padding: 0 16px; background: var(--bg-header); display: flex; align-items: center; gap: 24px; flex-shrink: 0; }
+
+        /* HEADER STYLES */
+        .logo { font-weight: 800; font-size: 18px; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+        .nav-items { display: flex; gap: 24px; margin-left: 32px; font-weight: 500; color: var(--text-secondary); }
+        .nav-item.active { color: white; }
+        .btn-deposit { background: var(--green); color: black; font-weight: 700; padding: 6px 16px; border-radius: 4px; border: none; }
+        
+        .market-select { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+        .stat-item { display: flex; flex-direction: column; line-height: 1.2; }
+        .stat-label { font-size: 11px; color: var(--text-secondary); text-decoration: underline dotted #555; }
+        .stat-val { font-family: var(--font-mono); font-weight: 500; }
+
+        /* --- WORKSPACE (Remaining Height) --- */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            flex: 1; /* Fills rest of screen */
+            overflow: hidden;
+        }
+
+        /* --- 1. TOP ROW (40% Height) --- */
+        .top-row {
+            height: 40%; /* EXACTLY 40% */
+            min-height: 300px; /* Safety min-height */
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Chart */
+        .chart-section { flex: 1; position: relative; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--bg-body); }
+        #chartCanvas { width: 100%; height: 100%; display: block; }
+        .chart-controls { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; }
+        .time-pill { background: transparent; border: none; color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 2px 6px; cursor: pointer; }
+        .time-pill.active { color: white; background: #262932; border-radius: 4px; }
+
+        /* Order Book */
+        .middle-col { width: 280px; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--bg-panel); }
+        .ob-header { display: flex; font-size: 12px; border-bottom: 1px solid var(--border); background: #1e2126; flex-shrink: 0; }
+        .ob-tab { flex: 1; text-align: center; padding: 8px; color: var(--text-secondary); cursor: pointer; }
+        .ob-tab.active { color: white; font-weight: 600; background: var(--bg-panel); }
+        .book-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 4px 10px; color: var(--text-secondary); font-size: 11px; flex-shrink: 0; }
+        .book-scroll { flex: 1; overflow-y: hidden; position: relative; } /* Hidden scroll for clean look */
+        
+        .ob-row { display: flex; padding: 1px 10px; font-family: var(--font-mono); font-size: 12px; position: relative; cursor: pointer; height: 18px; align-items: center; }
+        .ob-row:hover { background: #23262d; }
+        .depth-bar { position: absolute; top: 0; right: 0; height: 100%; opacity: 0.15; z-index: 0; }
+        .depth-ask { background: var(--red); }
+        .depth-bid { background: var(--green); }
+        .cell { flex: 1; text-align: right; position: relative; z-index: 1; }
+        .cell:first-child { text-align: left; }
+        
+        /* User Order Marker in Book */
+        .my-order-marker {
+            position: absolute; left: 2px; width: 4px; height: 4px; background: #FFD700; border-radius: 50%; box-shadow: 0 0 4px #FFD700;
+        }
+
+        .spread-box { text-align: center; padding: 4px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+
+        /* Trade Panel (Fixed) */
+        .right-col { width: 300px; display: flex; flex-direction: column; background: var(--bg-panel); padding: 12px; overflow-y: auto; }
+        
+        .toggle-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 12px; }
+        .toggle-btn { background: #262932; border: none; color: var(--text-secondary); padding: 6px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .toggle-btn.active { background: #3a3d45; color: white; }
+
+        .trade-tabs { display: flex; background: #0b0e11; padding: 2px; border-radius: 4px; margin-bottom: 12px; }
+        .t-tab { flex: 1; text-align: center; padding: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; border-radius: 4px; }
+        .t-tab.active { background: #262932; color: white; font-weight: 600; }
+
+        .input-row { margin-bottom: 12px; }
+        .input-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+        .input-box { display: flex; align-items: center; background: var(--bg-input); border: 1px solid var(--border); padding: 8px 10px; border-radius: 4px; }
+        .input-box input { background: transparent; border: none; color: white; width: 100%; text-align: right; font-family: var(--font-mono); font-size: 13px; outline: none; }
+        
+        .side-btns { display: flex; margin-bottom: 12px; border-radius: 4px; overflow: hidden; }
+        .s-btn { flex: 1; padding: 10px; border: none; cursor: pointer; font-weight: 600; color: var(--text-secondary); background: #262932; }
+        .s-btn.active.buy { background: var(--green); color: black; }
+        .s-btn.active.sell { background: var(--red); color: white; }
+
+        .submit-btn { width: 100%; padding: 12px; font-weight: 700; border-radius: 4px; border: none; cursor: pointer; margin-top: 10px; }
+        .btn-green { background: var(--green); color: black; }
+
+        /* --- 2. BOTTOM ROW (60% Height) --- */
+        .bottom-row {
+            flex: 1; /* Takes remaining 60% */
+            background: var(--bg-panel);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        .btm-nav { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-body); flex-shrink: 0; }
+        .btm-tab { padding: 10px 20px; color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; border-right: 1px solid var(--border); }
+        .btm-tab.active { background: var(--bg-panel); color: var(--teal); border-top: 2px solid var(--teal); }
+
+        .table-container { flex: 1; overflow: auto; }
+        .data-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        .data-table th { text-align: right; padding: 10px 16px; color: var(--text-secondary); font-size: 11px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-panel); }
+        .data-table th:first-child { text-align: left; }
+        .data-table td { text-align: right; padding: 10px 16px; border-bottom: 1px solid #23262d; font-family: var(--font-mono); color: #cfd4da; font-size: 12px; }
+        .data-table td:first-child { text-align: left; color: white; font-weight: 600; }
+
+        .pnl-pos { color: var(--green); }
+        .roe-badge { background: rgba(32, 178, 170, 0.15); color: var(--green); padding: 2px 4px; border-radius: 2px; font-size: 11px; margin-left: 6px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="flex items-center">
+            <div class="logo">PRPR</div>
+            <div class="nav-items">
+                <div class="nav-item active">Trade</div>
+                <div class="nav-item">Portfolio</div>
+                <div class="nav-item">Leaderboard</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <button class="btn-deposit">Deposit</button>
+            <div style="background:#1c1f24; padding:6px 12px; border-radius:4px; font-size:12px; border:1px solid #333;">0xEF...10C9</div>
+        </div>
+    </header>
+
+    <!-- TICKER -->
+    <div class="ticker-bar">
+        <div class="market-select">
+            <span style="font-size:18px">🤖</span> <span>ROBOT_CAP</span> <span class="text-sec">/ USD</span>
+        </div>
+        <div class="stat-item"><span class="stat-label">Mark</span><span class="stat-val green">0.6989</span></div>
+        <div class="stat-item"><span class="stat-label">Oracle</span><span class="stat-val">0.6991</span></div>
+        <div class="stat-item"><span class="stat-label">24h Vol</span><span class="stat-val">$5.2M</span></div>
+        <div class="stat-item"><span class="stat-label">Funding</span><span class="stat-val teal">0.0013%</span></div>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+        
+        <!-- TOP: 40% HEIGHT -->
+        <div class="top-row">
+            <!-- 1. Chart -->
+            <div class="chart-section">
+                <div class="chart-controls">
+                    <button class="time-pill">15m</button>
+                    <button class="time-pill active">1H</button>
+                    <button class="time-pill">4H</button>
+                </div>
+                <canvas id="chartCanvas"></canvas>
+            </div>
+
+            <!-- 2. Order Book -->
+            <div class="middle-col">
+                <div class="ob-header"><div class="ob-tab active">Order Book</div><div class="ob-tab">Trades</div></div>
+                <div class="book-cols"><div>Price</div><div class="text-right">Size</div><div class="text-right">Total</div></div>
+                
+                <div class="book-scroll" style="flex:1; display: flex; flex-direction: column-reverse; overflow:hidden;" id="ob-asks"></div>
+                
+                <div class="spread-box">
+                    <div class="green mono" style="font-size: 14px; font-weight:700;">0.6989</div>
+                    <div class="text-sec" style="font-size:11px;">14.28 T</div>
+                </div>
+                
+                <div class="book-scroll" style="flex:1; overflow:hidden;" id="ob-bids"></div>
+            </div>
+
+            <!-- 3. Trade Panel -->
+            <div class="right-col">
+                <div class="toggle-group">
+                    <button class="toggle-btn active">Cross</button>
+                    <button class="toggle-btn">20x</button>
+                    <button class="toggle-btn">Hedge</button>
+                </div>
+                
+                <div class="trade-tabs">
+                    <div class="t-tab">Market</div>
+                    <div class="t-tab active">Limit</div>
+                    <div class="t-tab">Stop</div>
+                </div>
+
+                <div class="side-btns">
+                    <button class="s-btn active buy">Buy</button>
+                    <button class="s-btn sell">Sell</button>
+                </div>
+
+                <!-- Price Input (Added for Limit Orders) -->
+                <div class="input-row">
+                    <div class="input-label"><span>Price</span><span class="text-sec">USD</span></div>
+                    <div class="input-box">
+                        <input type="text" value="0.6985">
+                    </div>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-label"><span>Size</span><span class="text-sec">USD</span></div>
+                    <div class="input-box">
+                        <input type="text" value="1000">
+                        <span class="text-sec" style="font-size:11px; margin-left:4px;">Max</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between text-sec" style="font-size:11px; margin-bottom:10px;">
+                    <div class="flex items-center gap-2"><input type="checkbox"> Post Only</div>
+                    <div class="flex items-center gap-2"><input type="checkbox"> IOC</div>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-label"><span>Value</span></div>
+                    <div class="text-right teal mono">14,200 USDC</div>
+                </div>
+
+                <button class="submit-btn btn-green">Place Buy Order</button>
+
+                <div class="text-sec" style="font-size:11px; margin-top:auto; padding-top:10px; border-top:1px solid var(--border);">
+                    <div class="flex justify-between mb-1"><span>Avail</span><span class="text-primary mono">60.21 USDC</span></div>
+                    <div class="flex justify-between"><span>Margin</span><span class="text-primary mono">710.00 USDC</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM: 60% HEIGHT -->
+        <div class="bottom-row">
+            <div class="btm-nav">
+                <div class="btm-tab active">Positions (1)</div>
+                <div class="btm-tab">Open Orders (2)</div>
+                <div class="btm-tab">Fills</div>
+                <div class="btm-tab">Funding</div>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th><th>Lev</th><th>Size</th><th>Value</th><th>Entry</th><th>Mark</th><th>Liq</th><th>Margin</th><th>PnL (ROE%)</th><th>TP/SL</th><th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Mock Positions Data -->
+                        <tr>
+                            <td><span class="green" style="font-weight:700;">ROBOT_CAP</span></td>
+                            <td class="teal">20x</td>
+                            <td class="green">15,000</td>
+                            <td>$10,485</td>
+                            <td>0.6500</td>
+                            <td>0.6989</td>
+                            <td class="red">0.6120</td>
+                            <td>$524.17</td>
+                            <td><span class="pnl-pos">+$733.50</span> <span class="roe-badge">+139%</span></td>
+                            <td class="text-sec">--</td>
+                            <td><button style="background:transparent; border:1px solid #444; color:#aaa; padding:2px 6px; cursor:pointer;">Close</button></td>
+                        </tr>
+                        <!-- Adding dummy rows to show it fills 60% -->
+                        <tr><td><span class="green" style="font-weight:700;">GPT5</span></td><td class="teal">10x</td><td class="red">-2,000</td><td>$1,800</td><td>0.9100</td><td>0.9000</td><td class="red">0.9900</td><td>$180.00</td><td><span class="pnl-pos">+$20.00</span> <span class="roe-badge">+11%</span></td><td class="text-sec">--</td><td><button style="background:transparent; border:1px solid #444; color:#aaa; padding:2px 6px; cursor:pointer;">Close</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        /* --- 1. CHART ENGINE --- */
+        const canvas = document.getElementById('chartCanvas');
+        const ctx = canvas.getContext('2d');
+        let candles = [];
+
+        function initChart() {
+            // Resize canvas
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            // Generate Data
+            let price = 0.68;
+            for(let i=0; i<100; i++) {
+                let open = price;
+                let close = price + (Math.random()-0.5)*0.01;
+                let high = Math.max(open,close) + Math.random()*0.005;
+                let low = Math.min(open,close) - Math.random()*0.005;
+                candles.push({open, close, high, low});
+                price = close;
+            }
+            drawChart();
+        }
+
+        function drawChart() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            const count = 60; 
+            const candleW = (w/count)*0.6;
+            const spacing = w/count;
+            
+            // Grid
+            ctx.strokeStyle = '#1e2126'; ctx.lineWidth = 1;
+            for(let i=0; i<10; i++) { ctx.beginPath(); ctx.moveTo(0, i*(h/8)); ctx.lineTo(w, i*(h/8)); ctx.stroke(); }
+            for(let i=0; i<10; i++) { ctx.beginPath(); ctx.moveTo(i*(w/8), 0); ctx.lineTo(i*(w/8), h); ctx.stroke(); }
+
+            // Range
+            let visible = candles.slice(-count);
+            let min = Math.min(...visible.map(c=>c.low));
+            let max = Math.max(...visible.map(c=>c.high));
+            let range = max - min;
+
+            visible.forEach((c, i) => {
+                let x = i * spacing + 10;
+                let yH = h - ((c.high - min)/range) * (h-40) - 20;
+                let yL = h - ((c.low - min)/range) * (h-40) - 20;
+                let yO = h - ((c.open - min)/range) * (h-40) - 20;
+                let yC = h - ((c.close - min)/range) * (h-40) - 20;
+                
+                let isGreen = c.close >= c.open;
+                ctx.fillStyle = isGreen ? '#20b2aa' : '#f23645';
+                ctx.strokeStyle = ctx.fillStyle;
+                
+                ctx.beginPath(); ctx.moveTo(x+candleW/2, yH); ctx.lineTo(x+candleW/2, yL); ctx.stroke();
+                ctx.fillRect(x, Math.min(yO, yC), candleW, Math.max(Math.abs(yO-yC), 1));
+            });
+        }
+
+        window.addEventListener('resize', initChart);
+        setTimeout(initChart, 100);
+
+        /* --- 2. ORDER BOOK GENERATOR (With Walls) --- */
+        const asks = document.getElementById('ob-asks');
+        const bids = document.getElementById('ob-bids');
+
+        function generateBook() {
+            let p = 0.6990;
+            // Asks
+            for(let i=0; i<18; i++) { // Less rows to fit height
+                let size = Math.random() > 0.8 ? Math.random()*200 : Math.random()*20; // 20% chance of "Wall"
+                let w = Math.min(size, 100);
+                
+                // Simulate "My Order" at index 3
+                let marker = (i === 2) ? '<div class="my-order-marker"></div>' : '';
+                
+                asks.innerHTML = `
+                    <div class="ob-row">
+                        ${marker}
+                        <div class="depth-bar depth-ask" style="width:${w}%"></div>
+                        <div class="cell red">${p.toFixed(4)}</div>
+                        <div class="cell">${(size*1000).toFixed(0)}</div>
+                        <div class="cell text-sec">--</div>
+                    </div>` + asks.innerHTML;
+                p += 0.0001;
+            }
+            
+            // Bids
+            p = 0.6988;
+            for(let i=0; i<18; i++) {
+                let size = Math.random() > 0.8 ? Math.random()*200 : Math.random()*20;
+                let w = Math.min(size, 100);
+                bids.innerHTML += `
+                    <div class="ob-row">
+                        <div class="depth-bar depth-bid" style="width:${w}%"></div>
+                        <div class="cell green">${p.toFixed(4)}</div>
+                        <div class="cell">${(size*1000).toFixed(0)}</div>
+                        <div class="cell text-sec">--</div>
+                    </div>`;
+                p -= 0.0001;
+            }
+        }
+        generateBook();
+    </script>
+</body>
+</html>
