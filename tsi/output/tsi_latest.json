@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-02-10",
+  "display_range": {
+    "min": 10,
+    "max": 1000
+  },
+  "rankings": [
+    {
+      "rank": 1,
+      "team": "Arsenal",
+      "tsi": 902.7,
+      "tsi_t0": 940.6,
+      "elo_t0": 2064,
+      "elo_t1": 2041.0,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": [
+        "Injury: -22.9 (Saliba out ~4wk, mins_share=85%, quality_z=+1.8)"
+      ]
+    },
+    {
+      "rank": 2,
+      "team": "Bayern",
+      "tsi": 795.4,
+      "tsi_t0": 795.4,
+      "elo_t0": 1976,
+      "elo_t1": 1976,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    },
+    {
+      "rank": 3,
+      "team": "Man City",
+      "tsi": 792.1,
+      "tsi_t0": 792.1,
+      "elo_t0": 1974,
+      "elo_t1": 1974,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    },
+    {
+      "rank": 4,
+      "team": "Paris SG",
+      "tsi": 764.1,
+      "tsi_t0": 764.1,
+      "elo_t0": 1957,
+      "elo_t1": 1957,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    },
+    {
+      "rank": 5,
+      "team": "Liverpool",
+      "tsi": 745.4,
+      "tsi_t0": 750.8,
+      "elo_t0": 1949,
+      "elo_t1": 1945.7,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": [
+        "Congestion: -3.3 (2d rest, threshold=3d)"
+      ]
+    },
+    {
+      "rank": 6,
+      "team": "Barcelona",
+      "tsi": 734.4,
+      "tsi_t0": 734.4,
+      "elo_t0": 1939,
+      "elo_t1": 1939,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    },
+    {
+      "rank": 7,
+      "team": "Real Madrid",
+      "tsi": 689.8,
+      "tsi_t0": 689.8,
+      "elo_t0": 1912,
+      "elo_t1": 1912,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    },
+    {
+      "rank": 8,
+      "team": "Chelsea",
+      "tsi": 678.2,
+      "tsi_t0": 711.2,
+      "elo_t0": 1925,
+      "elo_t1": 1905,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": [
+        "Manager change: -20.0 (new: New Manager, recovers over 10 matches)"
+      ]
+    },
+    {
+      "rank": 9,
+      "team": "Man United",
+      "tsi": 662.8,
+      "tsi_t0": 638.6,
+      "elo_t0": 1881,
+      "elo_t1": 1895.7,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": [
+        "Transfer in: +14.7 (New Signing, val=65M, ramp=21d)"
+      ]
+    },
+    {
+      "rank": 10,
+      "team": "Juventus",
+      "tsi": 547.9,
+      "tsi_t0": 547.9,
+      "elo_t0": 1826,
+      "elo_t1": 1826,
+      "delta_1d": 0.0,
+      "delta_pct": 0.0,
+      "changelog": []
+    }
+  ]
+}
