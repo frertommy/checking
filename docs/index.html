@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FC Barcelona | 60-Day ELO + News Score</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #0b0e11;
+            --bg-panel: #15181d;
+            --bg-header: #0b0e11;
+            --border: #262932;
+            --green: #20b2aa;
+            --red: #f23645;
+            --teal: #4DE6CF;
+            --gold: #FFD700;
+            --blue: #4a9eff;
+            --purple: #a78bfa;
+            --text-primary: #F0F4F8;
+            --text-secondary: #848E9C;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg-body);
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            min-height: 100vh;
+            font-size: 13px;
+        }
+
+        /* HEADER */
+        .page-header {
+            border-bottom: 1px solid var(--border);
+            padding: 20px 32px;
+            background: var(--bg-header);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .page-header .title-area { display: flex; align-items: center; gap: 16px; }
+        .page-header .badge {
+            font-family: var(--font-mono);
+            font-size: 12px; padding: 4px 10px;
+            border-radius: 4px; font-weight: 600;
+        }
+        .page-header h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+        .page-header .subtitle { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+
+        /* SCORE HERO */
+        .hero {
+            display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1px;
+            background: var(--border); border-bottom: 1px solid var(--border);
+        }
+        .hero-card {
+            background: var(--bg-panel); padding: 20px 24px;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .hero-card .label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+        .hero-card .value { font-family: var(--font-mono); font-size: 28px; font-weight: 700; }
+        .hero-card .sub { font-size: 12px; color: var(--text-secondary); }
+
+        /* CHART SECTION */
+        .chart-section {
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border);
+        }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .chart-header h2 { font-size: 15px; font-weight: 700; }
+        .legend { display: flex; gap: 16px; font-size: 12px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+        .legend-item.muted { opacity: 0.3; }
+        .chart-wrap {
+            position: relative;
+            height: 340px;
+            background: var(--bg-panel);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        #scoreChart { width: 100%; height: 100%; display: block; }
+
+        /* TOOLTIP */
+        .tooltip {
+            display: none;
+            position: absolute;
+            background: #1e2126;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 100;
+            min-width: 200px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .tooltip .tt-date { font-weight: 700; margin-bottom: 8px; font-size: 13px; }
+        .tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 3px; }
+        .tooltip .tt-label { color: var(--text-secondary); }
+        .tooltip .tt-val { font-family: var(--font-mono); font-weight: 600; }
+        .tooltip .tt-match { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; }
+        .tooltip .tt-news { margin-top: 6px; font-size: 11px; color: var(--text-secondary); }
+
+        /* TABLE */
+        .table-section { padding: 24px 32px 48px; }
+        .table-section h2 { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+        .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+        .filter-btn {
+            background: var(--bg-panel); border: 1px solid var(--border);
+            color: var(--text-secondary); padding: 6px 14px; border-radius: 4px;
+            cursor: pointer; font-size: 12px; font-weight: 500;
+        }
+        .filter-btn.active { border-color: var(--teal); color: var(--teal); }
+        .score-table {
+            width: 100%; border-collapse: collapse;
+            background: var(--bg-panel); border-radius: 8px;
+            overflow: hidden; border: 1px solid var(--border);
+        }
+        .score-table th {
+            text-align: right; padding: 10px 16px;
+            color: var(--text-secondary); font-size: 11px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            background: #1a1d23; position: sticky; top: 0;
+        }
+        .score-table th:first-child, .score-table th:nth-child(2) { text-align: left; }
+        .score-table td {
+            text-align: right; padding: 8px 16px;
+            border-bottom: 1px solid #1e2126;
+            font-family: var(--font-mono); font-size: 12px; color: #cfd4da;
+        }
+        .score-table td:first-child { text-align: left; color: var(--text-secondary); font-family: var(--font-ui); }
+        .score-table td:nth-child(2) { text-align: left; font-family: var(--font-ui); }
+        .score-table tr.match-day { background: rgba(32,178,170,0.04); }
+        .score-table tr.loss-day { background: rgba(242,54,69,0.04); }
+        .score-table tr:hover { background: rgba(255,255,255,0.03); }
+        .result-badge {
+            display: inline-block; padding: 1px 6px; border-radius: 3px;
+            font-size: 11px; font-weight: 700; font-family: var(--font-mono);
+        }
+        .result-badge.W { background: rgba(32,178,170,0.2); color: var(--green); }
+        .result-badge.L { background: rgba(242,54,69,0.2); color: var(--red); }
+        .result-badge.D { background: rgba(255,215,0,0.2); color: var(--gold); }
+        .news-tag {
+            display: inline-block; padding: 1px 5px; border-radius: 3px;
+            font-size: 10px; font-family: var(--font-ui); margin-left: 4px;
+        }
+        .news-tag.pos { background: rgba(32,178,170,0.15); color: var(--green); }
+        .news-tag.neg { background: rgba(242,54,69,0.15); color: var(--red); }
+
+        .bar-cell { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+        .mini-bar { height: 6px; border-radius: 3px; min-width: 2px; }
+
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr 1fr; }
+            .chart-section, .table-section { padding: 16px; }
+            .score-table { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div>
+            <div class="title-area">
+                <h1>FC Barcelona</h1>
+                <span class="badge" style="background:rgba(32,178,170,0.15); color:var(--green);">79 / 100</span>
+            </div>
+            <div class="subtitle">60-Day Composite Score &mdash; ELO + Form + News Sentiment &mdash; Dec 12 2025 - Feb 10 2026</div>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--text-secondary);">Last updated</div>
+            <div style="font-family:var(--font-mono); font-weight:600;">Feb 10, 2026</div>
+        </div>
+    </div>
+
+    <!-- HERO CARDS -->
+    <div class="hero">
+        <div class="hero-card">
+            <div class="label">Composite Score</div>
+            <div class="value" style="color:var(--green);">79</div>
+            <div class="sub">Strong</div>
+        </div>
+        <div class="hero-card">
+            <div class="label">ELO Rating</div>
+            <div class="value" style="color:var(--blue);">1933</div>
+            <div class="sub">78/100 &middot; 7th globally</div>
+        </div>
+        <div class="hero-card">
+            <div class="label">Form (60d)</div>
+            <div class="value" style="color:var(--teal);">91</div>
+            <div class="sub">12W 0D 1L &middot; 92.3%</div>
+        </div>
+        <div class="hero-card">
+            <div class="label">News Sentiment</div>
+            <div class="value" style="color:var(--purple);">62</div>
+            <div class="sub">Slightly positive</div>
+        </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-section">
+        <div class="chart-header">
+            <h2>Daily Score Timeline</h2>
+            <div class="legend" id="legend">
+                <div class="legend-item" data-series="composite" onclick="toggleSeries('composite')">
+                    <div class="legend-dot" style="background:var(--green);"></div><span>Composite</span>
+                </div>
+                <div class="legend-item" data-series="elo" onclick="toggleSeries('elo')">
+                    <div class="legend-dot" style="background:var(--blue);"></div><span>ELO</span>
+                </div>
+                <div class="legend-item" data-series="form" onclick="toggleSeries('form')">
+                    <div class="legend-dot" style="background:var(--teal);"></div><span>Form</span>
+                </div>
+                <div class="legend-item" data-series="news" onclick="toggleSeries('news')">
+                    <div class="legend-dot" style="background:var(--purple);"></div><span>News</span>
+                </div>
+            </div>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="scoreChart"></canvas>
+            <div class="tooltip" id="tooltip"></div>
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-section">
+        <h2>Day-by-Day Breakdown</h2>
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterTable('all',this)">All Days</button>
+            <button class="filter-btn" onclick="filterTable('match',this)">Match Days Only</button>
+            <button class="filter-btn" onclick="filterTable('news',this)">News Events</button>
+        </div>
+        <div style="max-height: 600px; overflow-y: auto; border-radius:8px; border:1px solid var(--border);">
+            <table class="score-table" id="scoreTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Events</th>
+                        <th>ELO</th>
+                        <th>ELO Score</th>
+                        <th>Form</th>
+                        <th>News</th>
+                        <th>Composite</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+// ============================================================
+// DATA MODEL: 60 days Dec 12, 2025 - Feb 10, 2026
+// ============================================================
+const MATCHES = [
+    { date: '2025-12-13', comp: 'Copa', opp: 'Dep. Guadalajara', score: '0-2', result: 'W', gf: 2, ga: 0 },
+    { date: '2025-12-16', comp: 'Liga', opp: 'Villarreal', score: '0-2', result: 'W', gf: 2, ga: 0 },
+    { date: '2025-12-21', comp: 'Liga', opp: 'Espanyol', score: '0-2', result: 'W', gf: 2, ga: 0 },
+    { date: '2026-01-03', comp: 'Liga', opp: 'Espanyol', score: '0-2', result: 'W', gf: 2, ga: 0 },
+    { date: '2026-01-07', comp: 'Supercopa', opp: 'Athletic', score: '5-0', result: 'W', gf: 5, ga: 0 },
+    { date: '2026-01-12', comp: 'Supercopa F', opp: 'Real Madrid', score: '2-0', result: 'W', gf: 2, ga: 0 },
+    { date: '2026-01-17', comp: 'UCL', opp: 'Slavia Prague', score: '2-4', result: 'W', gf: 4, ga: 2 },
+    { date: '2026-01-20', comp: 'Liga', opp: 'Real Oviedo', score: '3-0', result: 'W', gf: 3, ga: 0 },
+    { date: '2026-01-24', comp: 'Liga', opp: 'Real Sociedad', score: '1-0', result: 'L', gf: 0, ga: 1 },
+    { date: '2026-01-28', comp: 'UCL', opp: 'FC København', score: '4-1', result: 'W', gf: 4, ga: 1 },
+    { date: '2026-01-31', comp: 'Liga', opp: 'Elche', score: '1-3', result: 'W', gf: 3, ga: 1 },
+    { date: '2026-02-03', comp: 'Copa', opp: 'Albacete', score: '1-2', result: 'W', gf: 2, ga: 1 },
+    { date: '2026-02-07', comp: 'Liga', opp: 'Mallorca', score: '3-0', result: 'W', gf: 3, ga: 0 },
+];
+
+const NEWS_EVENTS = [
+    { date: '2025-12-12', text: 'La Liga leaders, 4-pt cushion', sentiment: 4 },
+    { date: '2025-12-16', text: '8th straight league win', sentiment: 3 },
+    { date: '2025-12-21', text: 'End 2025 top of La Liga', sentiment: 3 },
+    { date: '2025-12-27', text: 'Negreira scandal: new details emerge', sentiment: -5 },
+    { date: '2026-01-03', text: 'New year momentum, squad fitness', sentiment: 2 },
+    { date: '2026-01-07', text: 'Supercopa: 5-0 demolition of Athletic', sentiment: 5 },
+    { date: '2026-01-12', text: 'Supercopa champions! Beat Real Madrid', sentiment: 6 },
+    { date: '2026-01-14', text: 'Joao Cancelo return made official', sentiment: 3 },
+    { date: '2026-01-18', text: 'Negreira case: Segura involvement reported', sentiment: -4 },
+    { date: '2026-01-20', text: 'Fermin Lopez extends to 2031', sentiment: 3 },
+    { date: '2026-01-24', text: 'Frustrating loss at Real Sociedad, 5 shots off woodwork', sentiment: -4 },
+    { date: '2026-01-25', text: 'Real Madrid close gap to 1 point', sentiment: -3 },
+    { date: '2026-01-28', text: 'UCL top-8 secured (5th place)', sentiment: 4 },
+    { date: '2026-01-30', text: 'Dro Fernandez departs to PSG, Flick furious', sentiment: -4 },
+    { date: '2026-02-03', text: 'Raphinha injury confirmed (adductor)', sentiment: -3 },
+    { date: '2026-02-05', text: 'Gavi nearing return from injury', sentiment: 3 },
+    { date: '2026-02-07', text: 'Marc Bernal scores first Barca goal', sentiment: 3 },
+    { date: '2026-02-08', text: 'Barcelona exit Super League; Laporta resigns for elections', sentiment: -2 },
+    { date: '2026-02-09', text: 'Presidential elections begin (Mar 15)', sentiment: -1 },
+];
+
+// Generate 60-day array
+function generateDays() {
+    const start = new Date(2025, 11, 12); // Dec 12, 2025
+    const days = [];
+    let elo = 1908;
+    const matchResults = []; // rolling window for form
+
+    for (let i = 0; i < 61; i++) {
+        const d = new Date(start);
+        d.setDate(d.getDate() + i);
+        const dateStr = d.toISOString().split('T')[0];
+
+        // Check for match
+        const match = MATCHES.find(m => m.date === dateStr);
+        if (match) {
+            matchResults.push(match.result);
+            // ELO adjustment
+            if (match.result === 'W') {
+                const margin = match.gf - match.ga;
+                elo += 2 + Math.min(margin, 3);
+            } else if (match.result === 'L') {
+                elo -= 4;
+            } else {
+                elo -= 1;
+            }
+        }
+
+        // Form: rolling last-5-matches points (max 15)
+        const recent = matchResults.slice(-5);
+        const formPts = recent.reduce((s, r) => s + (r === 'W' ? 3 : r === 'D' ? 1 : 0), 0);
+        const formMax = Math.max(recent.length * 3, 1);
+        const formScore = Math.round((formPts / formMax) * 100);
+
+        // News sentiment: accumulate events, decay over time
+        const newsForDay = NEWS_EVENTS.filter(n => n.date === dateStr);
+
+        // ELO score (mapped 1500=0, 2100=100)
+        const eloScore = Math.round(Math.min(100, Math.max(0, ((elo - 1500) / 600) * 100)));
+
+        days.push({
+            date: dateStr,
+            dateObj: new Date(d),
+            elo: Math.round(elo),
+            eloScore,
+            formScore,
+            match,
+            newsEvents: newsForDay,
+            matchCount: matchResults.length,
+        });
+    }
+
+    // Compute news sentiment with decay
+    let newsSentiment = 55; // base
+    for (let i = 0; i < days.length; i++) {
+        // Decay toward 55
+        newsSentiment = newsSentiment + (55 - newsSentiment) * 0.05;
+        // Add today's news
+        for (const n of days[i].newsEvents) {
+            newsSentiment += n.sentiment * 1.8;
+        }
+        newsSentiment = Math.max(20, Math.min(90, newsSentiment));
+        days[i].newsScore = Math.round(newsSentiment);
+
+        // Composite
+        days[i].composite = Math.round(
+            days[i].eloScore * 0.50 +
+            days[i].formScore * 0.30 +
+            days[i].newsScore * 0.20
+        );
+    }
+
+    return days;
+}
+
+const DAYS = generateDays();
+
+// ============================================================
+// CHART
+// ============================================================
+const canvas = document.getElementById('scoreChart');
+const ctx = canvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+const seriesVisible = { composite: true, elo: true, form: true, news: true };
+const COLORS = {
+    composite: '#20b2aa',
+    elo: '#4a9eff',
+    form: '#4DE6CF',
+    news: '#a78bfa',
+};
+
+function toggleSeries(key) {
+    seriesVisible[key] = !seriesVisible[key];
+    document.querySelector(`.legend-item[data-series="${key}"]`).classList.toggle('muted');
+    drawChart();
+}
+
+function drawChart() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width;
+    const H = rect.height;
+    const pad = { top: 20, right: 20, bottom: 40, left: 50 };
+    const cW = W - pad.left - pad.right;
+    const cH = H - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Y-axis range 0-100
+    const yMin = 0, yMax = 100;
+
+    // Grid lines
+    ctx.strokeStyle = '#1e2126';
+    ctx.lineWidth = 1;
+    for (let v = 0; v <= 100; v += 20) {
+        const y = pad.top + cH - ((v - yMin) / (yMax - yMin)) * cH;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+        ctx.fillStyle = '#555';
+        ctx.font = '11px JetBrains Mono';
+        ctx.textAlign = 'right';
+        ctx.fillText(v, pad.left - 8, y + 4);
+    }
+
+    // X-axis labels (every 10 days)
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#555';
+    for (let i = 0; i < DAYS.length; i += 10) {
+        const x = pad.left + (i / (DAYS.length - 1)) * cW;
+        const d = DAYS[i].dateObj;
+        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        ctx.fillText(label, x, H - pad.bottom + 20);
+    }
+    // Last day label
+    {
+        const x = pad.left + cW;
+        const d = DAYS[DAYS.length - 1].dateObj;
+        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        ctx.fillText(label, x, H - pad.bottom + 20);
+    }
+
+    // Match day markers (vertical lines)
+    for (let i = 0; i < DAYS.length; i++) {
+        if (DAYS[i].match) {
+            const x = pad.left + (i / (DAYS.length - 1)) * cW;
+            ctx.strokeStyle = DAYS[i].match.result === 'L' ? 'rgba(242,54,69,0.15)' : 'rgba(32,178,170,0.1)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, H - pad.bottom); ctx.stroke();
+        }
+    }
+
+    // Draw series
+    function drawLine(key, accessor) {
+        if (!seriesVisible[key]) return;
+        ctx.strokeStyle = COLORS[key];
+        ctx.lineWidth = key === 'composite' ? 2.5 : 1.5;
+        ctx.globalAlpha = key === 'composite' ? 1 : 0.7;
+        ctx.beginPath();
+        for (let i = 0; i < DAYS.length; i++) {
+            const x = pad.left + (i / (DAYS.length - 1)) * cW;
+            const val = accessor(DAYS[i]);
+            const y = pad.top + cH - ((val - yMin) / (yMax - yMin)) * cH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    // Fill under composite
+    if (seriesVisible.composite) {
+        ctx.globalAlpha = 0.06;
+        ctx.fillStyle = COLORS.composite;
+        ctx.beginPath();
+        for (let i = 0; i < DAYS.length; i++) {
+            const x = pad.left + (i / (DAYS.length - 1)) * cW;
+            const y = pad.top + cH - ((DAYS[i].composite - yMin) / (yMax - yMin)) * cH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.lineTo(pad.left + cW, H - pad.bottom);
+        ctx.lineTo(pad.left, H - pad.bottom);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+
+    drawLine('elo', d => d.eloScore);
+    drawLine('form', d => d.formScore);
+    drawLine('news', d => d.newsScore);
+    drawLine('composite', d => d.composite);
+
+    // Match result dots
+    for (let i = 0; i < DAYS.length; i++) {
+        if (DAYS[i].match && seriesVisible.composite) {
+            const x = pad.left + (i / (DAYS.length - 1)) * cW;
+            const y = pad.top + cH - ((DAYS[i].composite - yMin) / (yMax - yMin)) * cH;
+            ctx.fillStyle = DAYS[i].match.result === 'W' ? '#20b2aa' : '#f23645';
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0b0e11';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    }
+}
+
+// Tooltip on hover
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const pad = { top: 20, right: 20, bottom: 40, left: 50 };
+    const cW = rect.width - pad.left - pad.right;
+    const mx = e.clientX - rect.left;
+    const idx = Math.round(((mx - pad.left) / cW) * (DAYS.length - 1));
+    if (idx < 0 || idx >= DAYS.length) { tooltip.style.display = 'none'; return; }
+
+    const day = DAYS[idx];
+    const d = day.dateObj;
+    const dateLabel = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
+    let html = `<div class="tt-date">${dateLabel}</div>`;
+    html += `<div class="tt-row"><span class="tt-label">Composite</span><span class="tt-val" style="color:var(--green)">${day.composite}</span></div>`;
+    html += `<div class="tt-row"><span class="tt-label">ELO</span><span class="tt-val" style="color:var(--blue)">${day.elo} (${day.eloScore})</span></div>`;
+    html += `<div class="tt-row"><span class="tt-label">Form</span><span class="tt-val" style="color:var(--teal)">${day.formScore}</span></div>`;
+    html += `<div class="tt-row"><span class="tt-label">News</span><span class="tt-val" style="color:var(--purple)">${day.newsScore}</span></div>`;
+
+    if (day.match) {
+        const m = day.match;
+        const color = m.result === 'W' ? 'var(--green)' : 'var(--red)';
+        html += `<div class="tt-match"><span style="color:${color};font-weight:700;">${m.result}</span> ${m.comp}: vs ${m.opp} (${m.score})</div>`;
+    }
+    if (day.newsEvents.length > 0) {
+        for (const n of day.newsEvents) {
+            const c = n.sentiment > 0 ? 'var(--green)' : 'var(--red)';
+            html += `<div class="tt-news"><span style="color:${c}">${n.sentiment > 0 ? '+' : ''}${n.sentiment}</span> ${n.text}</div>`;
+        }
+    }
+
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+
+    let tx = mx + 16;
+    if (tx + 220 > rect.width) tx = mx - 220;
+    let ty = e.clientY - rect.top - 20;
+    if (ty < 0) ty = 10;
+    tooltip.style.left = tx + 'px';
+    tooltip.style.top = ty + 'px';
+});
+
+canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+// ============================================================
+// TABLE
+// ============================================================
+function renderTable(filter) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    for (let i = DAYS.length - 1; i >= 0; i--) {
+        const day = DAYS[i];
+        if (filter === 'match' && !day.match) continue;
+        if (filter === 'news' && day.newsEvents.length === 0) continue;
+
+        const d = day.dateObj;
+        const dateLabel = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+        let eventsHtml = '';
+        if (day.match) {
+            const m = day.match;
+            eventsHtml += `<span class="result-badge ${m.result}">${m.result}</span> `;
+            eventsHtml += `<span style="color:var(--text-primary);font-weight:500;">${m.comp}:</span> vs ${m.opp} (${m.score}) `;
+        }
+        for (const n of day.newsEvents) {
+            const cls = n.sentiment > 0 ? 'pos' : 'neg';
+            eventsHtml += `<span class="news-tag ${cls}">${n.sentiment > 0 ? '+' : ''}${n.sentiment} ${n.text}</span> `;
+        }
+        if (!eventsHtml) eventsHtml = '<span style="color:#333;">&mdash;</span>';
+
+        const cls = day.match ? (day.match.result === 'L' ? 'loss-day' : 'match-day') : '';
+
+        const compColor = day.composite >= 80 ? 'var(--green)' : day.composite >= 60 ? 'var(--teal)' : 'var(--text-secondary)';
+        const compBar = day.composite;
+
+        tbody.innerHTML += `<tr class="${cls}">
+            <td>${dateLabel}</td>
+            <td style="max-width:400px; white-space:normal; font-size:11px;">${eventsHtml}</td>
+            <td>${day.elo}</td>
+            <td>${day.eloScore}</td>
+            <td>${day.formScore}</td>
+            <td>${day.newsScore}</td>
+            <td>
+                <div class="bar-cell">
+                    <span style="color:${compColor}; font-weight:700;">${day.composite}</span>
+                    <div class="mini-bar" style="width:${compBar}px; background:${compColor};"></div>
+                </div>
+            </td>
+        </tr>`;
+    }
+}
+
+function filterTable(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTable(filter);
+}
+
+// Init
+window.addEventListener('resize', drawChart);
+setTimeout(() => { drawChart(); renderTable('all'); }, 100);
+</script>
+
+</body>
+</html>
