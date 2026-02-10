@@ -1,0 +1,80 @@
+{
+  "display": {
+    "min_tsi": 10,
+    "max_tsi": 1000,
+    "elo_floor": 1500,
+    "elo_ceiling": 2100,
+    "comment": "Linear map: 1500 Elo -> TSI 10, 2100 Elo -> TSI 1000. Clipped at boundaries."
+  },
+
+  "match_engine": {
+    "k_factor_base": 20,
+    "k_factor_recent_boost": 1.15,
+    "k_recent_window_days": 90,
+    "home_advantage_elo": 65,
+    "margin_multiplier_cap": 2,
+    "margin_multiplier_slope": 0.35,
+    "competition_weights": {
+      "league": 1.0,
+      "champions_league": 1.0,
+      "europa_league": 0.85,
+      "conference_league": 0.7,
+      "domestic_cup": 0.75,
+      "super_cup": 0.6,
+      "friendly": 0.2
+    },
+    "recency_half_life_days": 180,
+    "comment": "Elo-style update. K scaled by competition weight, recency, and margin. Home advantage = 65 Elo pts (~58% expected win for home side)."
+  },
+
+  "news_engine": {
+    "max_news_impact_pct": 10,
+    "squad_availability": {
+      "enabled": true,
+      "max_impact_elo": 30,
+      "player_impact_metric": "minutes_weighted_rating",
+      "comment": "Impact = (player_share_of_team_minutes * player_rating_z_score) * scale_factor. Capped at +-30 Elo."
+    },
+    "transfers": {
+      "enabled": true,
+      "max_impact_elo": 40,
+      "ramp_days": 21,
+      "superstar_ramp_days": 7,
+      "quality_proxy": "market_value_euros",
+      "comment": "Transfer impact ramps in linearly over ramp_days. Based on expected minutes share * quality proxy."
+    },
+    "manager_change": {
+      "enabled": true,
+      "uncertainty_shock_elo": -20,
+      "drift_recovery_matches": 10,
+      "comment": "One-time -20 Elo shock on appointment, recovers linearly over next 10 competitive matches."
+    },
+    "congestion": {
+      "enabled": true,
+      "max_impact_elo": 10,
+      "fatigue_threshold_days": 3,
+      "comment": "If <3 rest days between matches, apply -2 to -10 Elo based on density."
+    }
+  },
+
+  "clubs": [
+    {"name": "Arsenal",    "slug": "Arsenal",    "league": "ENG", "baseline_elo": 2064},
+    {"name": "Bayern",     "slug": "Bayern",     "league": "GER", "baseline_elo": 1976},
+    {"name": "Man City",   "slug": "ManCity",    "league": "ENG", "baseline_elo": 1974},
+    {"name": "Paris SG",   "slug": "ParisSG",    "league": "FRA", "baseline_elo": 1957},
+    {"name": "Liverpool",  "slug": "Liverpool",  "league": "ENG", "baseline_elo": 1949},
+    {"name": "Barcelona",  "slug": "Barcelona",  "league": "ESP", "baseline_elo": 1939},
+    {"name": "Chelsea",    "slug": "Chelsea",    "league": "ENG", "baseline_elo": 1925},
+    {"name": "Real Madrid","slug": "RealMadrid", "league": "ESP", "baseline_elo": 1912},
+    {"name": "Man United", "slug": "ManUnited",  "league": "ENG", "baseline_elo": 1881},
+    {"name": "Juventus",   "slug": "Juventus",   "league": "ITA", "baseline_elo": 1826}
+  ],
+
+  "pipeline": {
+    "backfill_days": 60,
+    "output_csv": "tsi_daily.csv",
+    "changelog_csv": "tsi_changelog.csv",
+    "cron_schedule": "0 6 * * *",
+    "comment": "Run daily at 06:00 UTC. Pulls latest Elo, applies news adjustments, writes CSV."
+  }
+}
